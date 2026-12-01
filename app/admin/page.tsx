@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { EventRow } from "@/lib/types";
+import DeleteEventDialog from "./DeleteEventDialog";
 import LoginForm from "./LoginForm";
 import { api, useSession } from "./useAdmin";
 
@@ -11,6 +12,8 @@ export default function AdminHome() {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [title, setTitle] = useState("가족 사진관");
   const [err, setErr] = useState("");
+  const [deleting, setDeleting] = useState<EventRow | null>(null);
+  const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -70,6 +73,7 @@ export default function AdminHome() {
         <button className="btn primary" disabled={!title.trim()}>행사 만들기</button>
       </form>
       {err && <div className="notice bad" style={{ marginBottom: 12 }}>{err}</div>}
+      {notice && <div className="notice ok" style={{ marginBottom: 12 }}>{notice}</div>}
 
       {events.length === 0 ? (
         <div className="empty">아직 행사가 없습니다.</div>
@@ -86,10 +90,24 @@ export default function AdminHome() {
               <div className="toolbar">
                 <Link className="btn primary small" href={`/admin/${ev.code}`}>승인 화면</Link>
                 <a className="btn small" href={`/wall/${ev.code}`} target="_blank" rel="noreferrer">대형 화면</a>
+                <button className="btn small bad" onClick={() => { setNotice(""); setDeleting(ev); }}>
+                  삭제
+                </button>
               </div>
             </div>
           ))}
         </div>
+      )}
+      {deleting && (
+        <DeleteEventDialog
+          event={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={(n) => {
+            setNotice(`'${deleting.title}' 행사와 사진 ${n}장을 삭제했습니다.`);
+            setDeleting(null);
+            load();
+          }}
+        />
       )}
     </main>
   );

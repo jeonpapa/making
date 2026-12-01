@@ -96,6 +96,11 @@ export function createMemoryStore(): Store {
       return row;
     },
 
+    async deleteEvent(code) {
+      s.events.delete(code);
+      for (const [id, p] of s.photos) if (p.event_code === code) s.photos.delete(id);
+    },
+
     async deletePhoto(id) {
       s.photos.delete(id);
       for (const ev of s.events.values()) {

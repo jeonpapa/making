@@ -24,6 +24,8 @@ export interface Store {
     code: string,
     patch: Partial<Pick<EventRow, "title" | "upload_enabled" | "pinned_photo_id">>,
   ): Promise<EventRow | null>;
+  /** 행사와 그 행사의 사진 행을 모두 지운다(파일은 호출하는 쪽에서 removeObjects로 지운다). */
+  deleteEvent(code: string): Promise<void>;
 
   /** 기본 정렬: approved_at(없으면 created_at) 오름차순 — 채팅처럼 최신이 아래 */
   listPhotos(code: string, statuses: PhotoStatus[]): Promise<PhotoRow[]>;

@@ -41,6 +41,11 @@ export function createSupabaseStore(url: string, serviceKey: string): Store {
       ) as EventRow | null;
     },
 
+    async deleteEvent(code) {
+      // photos는 event_code 외래키의 on delete cascade로 함께 지워진다
+      check(await sb.from("events").delete().eq("code", code));
+    },
+
     async listPhotos(code, statuses) {
       const rows = check(
         await sb
@@ -100,7 +105,9 @@ export function createSupabaseStore(url: string, serviceKey: string): Store {
     },
 
     async removeObjects(paths) {
-      if (paths.length) check(await sb.storage.from(BUCKET).remove(paths));
+      for (let i = 0; i < paths.length; i += 500) {
+        check(await sb.storage.from(BUCKET).remove(paths.slice(i, i + 500)));
+      }
     },
 
     publicUrl(path) {
