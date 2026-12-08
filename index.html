@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>크리스마스 콘서트 초청장 만들기</title>
-<meta name="claude:search" content="크리스마스 콘서트 포스터에 초대받는 사람의 이름을 넣어 개인 초청장 이미지를 만드는 도구입니다. 이름은 손글씨체로 들어가고, 초청 메시지는 기본 문구 중에서 고르거나 직접 쓸 수 있으며, 초청장이 바로 미리보기로 나타나고 PNG로 저장할 수 있습니다. 여러 이름을 한 번에 넣어 ZIP으로 받을 수도 있습니다. 짙은 남색 밤하늘과 금색을 쓴 화면입니다. 초대장 생성기, 이름 넣기, 맞춤 초대장.">
+<meta name="claude:search" content="크리스마스 콘서트 포스터에 초대받는 사람의 이름을 넣어 개인 초청장 이미지를 만드는 도구입니다. 이름은 손글씨체로 들어가고, 초청 메시지는 기본 문구 중에서 고르거나 직접 쓸 수 있으며, 초청장이 바로 미리보기로 나타나고 JPG로 저장할 수 있습니다. 여러 이름을 한 번에 넣어 ZIP으로 받을 수도 있습니다. 짙은 남색 밤하늘과 금색을 쓴 화면입니다. 초대장 생성기, 이름 넣기, 맞춤 초대장.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=Nanum+Pen+Script&family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -139,7 +139,7 @@
 
   <div class="grid">
     <section class="preview" aria-label="초청장 미리보기">
-      <img id="preview" alt="이름이 들어간 초청장 미리보기" src="poster.png">
+      <img id="preview" alt="이름이 들어간 초청장 미리보기" src="poster.jpg">
       <p class="hint">휴대폰에서는 이미지를 길게 눌러 저장하거나 공유할 수도 있습니다.</p>
     </section>
 
@@ -268,7 +268,7 @@
   var selected = 0;
   var poster = new Image();
   var posterReady = new Promise(function (res, rej) {
-    poster.onload = res; poster.onerror = rej; poster.src = "poster.png";
+    poster.onload = res; poster.onerror = rej; poster.src = "poster.jpg";
   });
 
   function nameList() {
@@ -375,7 +375,7 @@
     ctx.font = "800 31px " + FONT;
     ctx.fillStyle = goldFill(ctx, 1276, 32);
     shadowText(ctx, EVENT_DATE, W / 2, 1304);
-    ctx.font = "700 25px " + FONT;
+    ctx.font = "700 21px " + FONT;
     var tw = 0, ew = 0, gap = 34;
     SCHEDULE.forEach(function (r) {
       tw = Math.max(tw, ctx.measureText(r[0]).width);
@@ -383,7 +383,7 @@
     });
     var left = (W - (tw + gap + ew)) / 2;
     SCHEDULE.forEach(function (r, i) {
-      var y = 1346 + i * 35;
+      var y = 1343 + i * 31;
       ctx.textAlign = "right";
       ctx.fillStyle = "#e8b85a";
       shadowText(ctx, r[0], left + tw, y);
@@ -484,7 +484,7 @@
   }
 
   function toBlob(canvas) {
-    return new Promise(function (res) { canvas.toBlob(res, "image/png"); });
+    return new Promise(function (res) { canvas.toBlob(res, "image/jpeg", 0.85); });
   }
 
   function makeBlob(name) {
@@ -570,7 +570,7 @@
     if (!name) return;
     setStatus("초청장을 만드는 중입니다…");
     makeBlob(name).then(function (blob) {
-      return saveFile("초청장_" + safeName(name) + ".png", blob);
+      return saveFile("초청장_" + safeName(name) + ".jpg", blob);
     }).then(function () {
       setStatus(name + " 님의 초청장을 저장했습니다.");
     }).catch(reportError);
@@ -590,7 +590,7 @@
       }).then(function (blob) {
         var base = "초청장_" + safeName(n);
         used[base] = (used[base] || 0) + 1;
-        zip.file(base + (used[base] > 1 ? "_" + used[base] : "") + ".png", blob);
+        zip.file(base + (used[base] > 1 ? "_" + used[base] : "") + ".jpg", blob);
       });
     });
     chain.then(function () { return zip.generateAsync({ type: "blob" }); })
