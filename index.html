@@ -229,12 +229,42 @@
     style: $("style"), hand: $("hand"), message: $("message"), presets: $("presets"),
     inviter: $("inviter"), save: $("save"), saveAll: $("saveAll"), status: $("status")
   };
-  var PRESETS = [
-    { label: "감사의 마음", text: "올 한 해도 바쁘게 지나가셨죠?\n2026년을 돌아보면 감사한 일이 참 많았는데, 미처 표현하지 못한 것 같습니다. 감사의 마음을 담아 크리스마스에 가장 뜻깊은 공연과 전시에 초청드리니, 꼭 함께해 주시면 감사하겠습니다." },
-    { label: "따뜻한 초대", text: "한 해 동안 곁에서 힘이 되어 주셔서 고맙습니다.\n그 고마운 마음을 전하고 싶어 크리스마스 콘서트 ‘선물’에 초대합니다. 따뜻한 음악과 전시가 있는 저녁, 꼭 함께해 주세요." },
-    { label: "가족·친구에게", text: "올 한 해도 정말 수고 많았어.\n늘 고마운데 제대로 표현하지 못한 것 같아. 고마운 마음을 담아 크리스마스에 가장 뜻깊은 공연과 전시에 초대할게. 맛있는 식사도 준비했으니 꼭 함께하자." },
-    { label: "정중한 초대", text: "늘 마음으로만 감사드리다 이렇게 초청장을 드립니다.\n크리스마스의 참된 기쁨을 담은 공연과 전시를 정성껏 준비했습니다. 귀한 걸음으로 자리를 빛내 주시면 더없는 기쁨이겠습니다." }
-  ];
+  // 호칭에 따라 달라지는 기본 문구. {rel} 자리에는 고른 호칭(아들, 누나 등)이 들어간다
+  var PRESET_SETS = {
+    formal: [
+      { label: "감사의 마음", text: "올 한 해도 바쁘게 지나가셨죠?\n2026년을 돌아보면 감사한 일이 참 많았는데, 미처 표현하지 못한 것 같습니다. 감사의 마음을 담아 크리스마스에 가장 뜻깊은 공연과 전시에 초청드리니, 꼭 함께해 주시면 감사하겠습니다." },
+      { label: "따뜻한 초대", text: "한 해 동안 곁에서 힘이 되어 주셔서 고맙습니다.\n그 고마운 마음을 전하고 싶어 크리스마스 콘서트 ‘선물’에 초대합니다. 따뜻한 음악과 전시가 있는 저녁, 꼭 함께해 주세요." },
+      { label: "정중한 초대", text: "늘 마음으로만 감사드리다 이렇게 초청장을 드립니다.\n크리스마스의 참된 기쁨을 담은 공연과 전시를 정성껏 준비했습니다. 귀한 걸음으로 자리를 빛내 주시면 더없는 기쁨이겠습니다." }
+    ],
+    child: [
+      { label: "고마운 마음", text: "올 한 해도 정말 수고 많았어.\n늘 고맙고 대견한데 제대로 표현하지 못한 것 같아. 고마운 마음을 담아 크리스마스에 가장 뜻깊은 공연과 전시에 초대할게. 맛있는 식사도 준비했으니 꼭 함께하자." },
+      { label: "감사한 한 해", text: "우리 {rel}, 네가 곁에 있어 준 것만으로도 올 한 해가 참 감사했단다.\n그 마음을 전하고 싶어 크리스마스 콘서트 ‘선물’에 초대한다. 같이 전시도 보고 식사도 하면서 따뜻한 저녁을 보내자." },
+      { label: "꼭 같이 가자", text: "바쁜 줄 알지만 이날만큼은 꼭 같이 있고 싶구나.\n크리스마스에 공연과 전시, 정성 가득한 식사를 준비했어. 우리 {rel}과 함께하는 저녁이 가장 큰 선물이 될 거야." }
+    ],
+    spouse: [
+      { label: "고마운 마음", text: "올 한 해도 정말 고생 많았어요.\n늘 곁에서 힘이 되어 줘서 고마운데, 제대로 말하지 못한 것 같아요. 고마운 마음을 담아 크리스마스에 가장 뜻깊은 공연과 전시에 초대해요. 꼭 함께해 줘요." },
+      { label: "함께한 한 해", text: "당신과 함께한 2026년, 돌아보면 감사한 일뿐이에요.\n그 마음을 전하고 싶어 크리스마스 콘서트 ‘선물’에 초대합니다. 전시도 보고 식사도 하면서 오랜만에 따뜻한 저녁을 함께 보내요." },
+      { label: "편하게", text: "여보, 올해도 수고 많았어.\n고맙다는 말을 자주 못 해서 미안해. 크리스마스에 공연과 전시, 맛있는 식사를 준비했으니 그날은 나랑 꼭 같이 가자." }
+    ],
+    peer: [
+      { label: "고마운 마음", text: "올 한 해도 정말 수고 많았어.\n늘 고마운데 제대로 표현하지 못한 것 같아. 고마운 마음을 담아 크리스마스에 가장 뜻깊은 공연과 전시에 초대할게. 맛있는 식사도 준비했으니 꼭 함께하자." },
+      { label: "든든한 사이", text: "네가 있어서 올 한 해도 든든했어.\n그 고마움을 전하고 싶어서 크리스마스 콘서트 ‘선물’에 초대해. 전시도 보고 밥도 같이 먹자. 꼭 와 줘!" },
+      { label: "오랜만에", text: "요즘 얼굴 보기 힘들었지?\n크리스마스에 좋은 공연과 전시, 맛있는 식사를 준비했어. 오랜만에 얼굴 보면서 따뜻한 저녁 보내자. 기다릴게." }
+    ],
+    elder: [
+      { label: "고마운 마음", text: "올 한 해도 정말 수고 많았어요.\n늘 챙겨 줘서 고마운데 제대로 표현하지 못한 것 같아요. 고마운 마음을 담아 크리스마스에 가장 뜻깊은 공연과 전시에 초대해요. 꼭 함께해 주세요." },
+      { label: "든든한 마음", text: "{rel}, 덕분에 올 한 해도 든든했어요.\n그 고마움을 전하고 싶어 크리스마스 콘서트 ‘선물’에 초대합니다. 전시도 보고 식사도 같이 해요. 꼭 와 주세요!" },
+      { label: "편하게", text: "{rel}, 올해도 고생 많았어.\n늘 고마운데 말로는 잘 못 했네. 크리스마스에 공연과 전시, 맛있는 식사를 준비했으니까 꼭 같이 가자. 기다릴게." }
+    ]
+  };
+  var REL_SET = { "아들": "child", "딸": "child", "남편": "spouse", "아내": "spouse", "동생": "peer", "친구": "peer" };
+  function currentPresets() {
+    var hon = els.honorific.value, rel = hon.replace(/^(pre|post):/, "");
+    var key = hon.indexOf("post:") === 0 ? "elder" : (hon.indexOf("pre:") === 0 ? REL_SET[rel] : "formal");
+    return PRESET_SETS[key].map(function (p) {
+      return { label: p.label, text: p.text.replace(/\{rel\}/g, rel) };
+    });
+  }
   var selected = 0;
   var poster = new Image();
   var posterReady = new Promise(function (res, rej) {
@@ -570,21 +600,34 @@
       .then(function () { els.saveAll.disabled = false; });
   });
 
-  function markPreset() {
+  // 기본 문구 버튼. 호칭이 바뀌면 문구 묶음도 바뀌고,
+  // 사용자가 직접 고쳐 쓴 메시지는 건드리지 않는다
+  var autoText = null, autoIndex = 0;
+  function markPreset(list) {
     Array.prototype.forEach.call(els.presets.children, function (b, i) {
-      b.setAttribute("aria-pressed", String(PRESETS[i].text === els.message.value));
+      b.setAttribute("aria-pressed", String(list[i].text === els.message.value));
     });
   }
-  PRESETS.forEach(function (p) {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.textContent = p.label;
-    b.addEventListener("click", function () { els.message.value = p.text; markPreset(); refresh(); });
-    els.presets.appendChild(b);
-  });
-  els.message.value = PRESETS[0].text;
-  markPreset();
-  els.message.addEventListener("input", markPreset);
+  function usePreset(list, i) {
+    autoIndex = i; autoText = list[i].text;
+    els.message.value = autoText;
+  }
+  function syncPresets() {
+    var list = currentPresets();
+    if (autoText === null || els.message.value === autoText || !els.message.value.trim()) usePreset(list, autoIndex);
+    els.presets.textContent = "";
+    list.forEach(function (p, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = p.label;
+      b.addEventListener("click", function () { usePreset(list, i); markPreset(list); refresh(); });
+      els.presets.appendChild(b);
+    });
+    markPreset(list);
+  }
+  syncPresets();
+  els.message.addEventListener("input", function () { markPreset(currentPresets()); });
+  els.honorific.addEventListener("change", syncPresets);
 
   ["names", "inviter", "message"].forEach(function (k) { els[k].addEventListener("input", schedule); });
   ["honorific", "style", "hand"].forEach(function (k) { els[k].addEventListener("change", refresh); });
