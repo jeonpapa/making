@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>크리스마스 콘서트 초청장 만들기</title>
-<meta name="claude:search" content="크리스마스 콘서트 포스터에 초대받는 사람의 이름을 넣어 개인 초청장 이미지를 만드는 도구입니다. 이름과 호칭, 문구를 고르면 금빛 글씨가 들어간 초청장이 바로 미리보기로 나타나고 PNG로 저장할 수 있습니다. 여러 이름을 한 번에 넣어 ZIP으로 받을 수도 있습니다. 짙은 남색 밤하늘과 금색을 쓴 화면입니다. 초대장 생성기, 이름 넣기, 맞춤 초대장.">
+<meta name="claude:search" content="크리스마스 콘서트 포스터에 초대받는 사람의 이름을 넣어 개인 초청장 이미지를 만드는 도구입니다. 이름은 손글씨체로 들어가고, 초청 메시지는 기본 문구 세 가지 중에서 고르거나 직접 쓸 수 있으며, 초청장이 바로 미리보기로 나타나고 PNG로 저장할 수 있습니다. 여러 이름을 한 번에 넣어 ZIP으로 받을 수도 있습니다. 짙은 남색 밤하늘과 금색을 쓴 화면입니다. 초대장 생성기, 이름 넣기, 맞춤 초대장.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=Nanum+Pen+Script&family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   /* 레이아웃: 왼쪽에 초청장 미리보기, 오른쪽에 입력 패널. 폰에서는 미리보기 위, 입력 아래로 쌓인다. */
   :root {
@@ -167,9 +167,9 @@
           </select>
         </div>
         <div class="field">
-          <label for="style">문구</label>
+          <label for="style">이름 쓰는 방식</label>
           <select id="style">
-            <option value="a" selected>○○○ 님을 초대합니다</option>
+            <option value="a" selected>○○○ 님께</option>
             <option value="b">사랑하는 ○○○ 님</option>
             <option value="c">To. ○○○ 님</option>
           </select>
@@ -177,13 +177,23 @@
       </div>
 
       <div class="field">
-        <label for="inviter">초대하는 사람 <span class="sub">선택</span></label>
-        <input type="text" id="inviter" placeholder="예) 김은혜" maxlength="20">
+        <label for="hand">손글씨체</label>
+        <select id="hand">
+          <option value="Nanum Brush Script" selected>붓글씨</option>
+          <option value="Nanum Pen Script">펜글씨</option>
+        </select>
       </div>
 
       <div class="field">
-        <label for="pos">글씨 위치 <span class="sub">위 ↔ 아래</span></label>
-        <input type="range" id="pos" min="690" max="860" value="775" step="5">
+        <label for="message">초청 메시지 <span class="sub">기본 문구를 고르거나 직접 고쳐 쓰세요</span></label>
+        <div class="chips" id="presets"></div>
+        <textarea id="message" rows="6" maxlength="400"></textarea>
+        <span class="sub">글자 수에 맞춰 글씨 크기가 자동으로 조정됩니다.</span>
+      </div>
+
+      <div class="field">
+        <label for="inviter">초대하는 사람 <span class="sub">선택</span></label>
+        <input type="text" id="inviter" placeholder="예) 김은혜" maxlength="20">
       </div>
 
       <div class="actions">
@@ -204,9 +214,14 @@
   var $ = function (id) { return document.getElementById(id); };
   var els = {
     preview: $("preview"), names: $("names"), chips: $("chips"), honorific: $("honorific"),
-    style: $("style"), inviter: $("inviter"), pos: $("pos"), save: $("save"),
-    saveAll: $("saveAll"), status: $("status")
+    style: $("style"), hand: $("hand"), message: $("message"), presets: $("presets"),
+    inviter: $("inviter"), save: $("save"), saveAll: $("saveAll"), status: $("status")
   };
+  var PRESETS = [
+    { label: "감사의 마음", text: "올 한 해도 바쁘게 지나가셨죠?\n2026년을 돌아보면 감사한 일이 참 많았는데, 미처 표현하지 못한 것 같습니다. 감사의 마음을 담아 크리스마스에 가장 뜻깊은 공연과 전시에 초청드리니, 꼭 함께해 주시면 감사하겠습니다." },
+    { label: "따뜻한 초대", text: "한 해 동안 곁에서 힘이 되어 주셔서 고맙습니다.\n그 고마운 마음을 전하고 싶어 크리스마스 콘서트 ‘선물’에 초대합니다. 따뜻한 음악과 전시가 있는 저녁, 꼭 함께해 주세요." },
+    { label: "정중한 초대", text: "늘 마음으로만 감사드리다 이렇게 초청장을 드립니다.\n크리스마스의 참된 기쁨을 담은 공연과 전시를 정성껏 준비했습니다. 귀한 걸음으로 자리를 빛내 주시면 더없는 기쁨이겠습니다." }
+  ];
   var selected = 0;
   var poster = new Image();
   var posterReady = new Promise(function (res, rej) {
@@ -217,51 +232,87 @@
     return els.names.value.split(/\n/).map(function (s) { return s.trim(); }).filter(Boolean);
   }
 
-  // 받침에 따라 을/를 선택
-  function objectParticle(word) {
-    var ch = word.charCodeAt(word.length - 1);
-    if (ch >= 0xAC00 && ch <= 0xD7A3) return (ch - 0xAC00) % 28 === 0 ? "를" : "을";
-    return "을";
-  }
-
-  function lines(name) {
+  function nameLine(name) {
     var hon = els.honorific.value;
     var full = hon ? name + " " + hon : name;
-    var inviter = els.inviter.value.trim();
-    var out;
-    if (els.style.value === "b") {
-      out = [
-        { t: "사랑하는", size: 32, color: "cream", gap: 14, spacing: 8 },
-        { t: full, size: 70, color: "gold", gap: 24 },
-        { t: "당신을 초대합니다", size: 34, color: "cream", gap: 0, spacing: 5 }
-      ];
-    } else if (els.style.value === "c") {
-      out = [{ t: "To. " + full, size: 66, color: "gold", gap: 0 }];
-    } else {
-      out = [
-        { t: full + objectParticle(full), size: 68, color: "gold", gap: 24 },
-        { t: "기쁜 성탄의 자리에 초대합니다", size: 34, color: "cream", gap: 0, spacing: 5 }
-      ];
-    }
-    if (inviter) {
-      out[out.length - 1].gap = 30;
-      out.push({ t: inviter + " 드림", size: 28, color: "cream", gap: 0, spacing: 3 });
-    }
+    if (els.style.value === "b") return "사랑하는 " + full;
+    if (els.style.value === "c") return "To. " + full;
+    return full + "께";
+  }
+
+  function hand() { return '"' + els.hand.value + '", "Nanum Myeongjo", serif'; }
+
+  // 띄어쓰기 단위로 줄을 나누고, 한 단어가 너무 길면 글자 단위로 나눈다
+  function wrap(ctx, text, width) {
+    var out = [];
+    text.split(/\n/).forEach(function (para) {
+      var words = para.trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return;
+      var line = "";
+      words.forEach(function (w) {
+        var trial = line ? line + " " + w : w;
+        if (ctx.measureText(trial).width <= width) { line = trial; return; }
+        if (line) out.push(line);
+        line = "";
+        Array.from(w).forEach(function (c) {
+          if (ctx.measureText(line + c).width > width && line) { out.push(line); line = c; }
+          else line += c;
+        });
+      });
+      if (line) out.push(line);
+    });
     return out;
   }
 
-  function spacedWidth(ctx, text, spacing) {
-    var w = 0, chars = Array.from(text);
-    chars.forEach(function (c) { w += ctx.measureText(c).width; });
-    return w + spacing * (chars.length - 1);
+  // 정해진 높이 안에 들어가는 가장 큰 글씨 크기를 찾고, 줄 길이를 고르게 맞춘다
+  function fitMessage(ctx, text, maxW, maxH) {
+    var size, ls, lh;
+    for (size = 36; size >= 16; size--) {
+      ctx.font = "700 " + size + "px " + FONT;
+      ls = wrap(ctx, text, maxW);
+      lh = Math.round(size * 1.72);
+      if (ls.length * lh <= maxH) break;
+    }
+    var lo = maxW * 0.55, hi = maxW, n = ls.length;
+    for (var i = 0; i < 12; i++) {
+      var mid = (lo + hi) / 2;
+      if (wrap(ctx, text, mid).length <= n) hi = mid; else lo = mid;
+    }
+    return { size: size, lh: lh, lines: wrap(ctx, text, hi) };
   }
 
-  function drawSpaced(ctx, text, cx, y, spacing) {
-    var x = cx - spacedWidth(ctx, text, spacing) / 2;
-    Array.from(text).forEach(function (c) {
-      ctx.fillText(c, x, y);
-      x += ctx.measureText(c).width + spacing;
-    });
+  function goldFill(ctx, y, h) {
+    var g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, "#fdeab0");
+    g.addColorStop(0.55, "#efbf5e");
+    g.addColorStop(1, "#d2932f");
+    return g;
+  }
+
+  function shadowText(ctx, text, x, y) {
+    ctx.shadowColor = "rgba(4, 6, 20, 0.9)";
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 2;
+    ctx.fillText(text, x, y);
+    ctx.shadowColor = "transparent";
+    ctx.fillText(text, x, y);
+  }
+
+  function drawCorners(ctx) {
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#f0d596";
+    ctx.textAlign = "left";
+    ctx.font = "700 27px " + FONT;
+    var a = "크리스마스 콘서트 - ";
+    shadowText(ctx, a, 46, 68);
+    var ax = 46 + ctx.measureText(a).width;
+    ctx.font = "800 31px " + FONT;
+    ctx.fillStyle = goldFill(ctx, 40, 32);
+    shadowText(ctx, "선물", ax, 69);
+    ctx.textAlign = "right";
+    ctx.font = "400 25px " + FONT;
+    ctx.fillStyle = "#f0d596";
+    shadowText(ctx, "너희를 위하여 구주가 나셨으니", W - 46, 68);
   }
 
   function draw(name) {
@@ -269,69 +320,87 @@
     canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext("2d");
     ctx.drawImage(poster, 0, 0, W, H);
+    drawCorners(ctx);
     if (!name) return canvas;
 
-    var ls = lines(name);
-    var maxW = 800;
-    // 긴 이름은 폭에 맞게 줄인다
-    ls.forEach(function (l) {
-      l.spacing = l.spacing || 0;
-      l.weight = l.color === "gold" ? 800 : 700;
-      for (;;) {
-        ctx.font = l.weight + " " + l.size + "px " + FONT;
-        if (spacedWidth(ctx, l.t, l.spacing) <= maxW || l.size <= 24) break;
-        l.size -= 2;
-      }
-    });
-    var total = ls.reduce(function (s, l) { return s + l.size + l.gap; }, 0);
-    // 위쪽 성경 구절과 아래쪽 구유 사이를 벗어나지 않게 한다
-    var top = Math.max(676, Math.min(Number(els.pos.value) - total / 2, 912 - total));
+    var TOP = 338, BOTTOM = 912, maxW = 760;
+    var message = els.message.value.trim();
+    var inviter = els.inviter.value.trim();
+
+    // 이름: 손글씨체, 폭에 맞게 크기 조정
+    var nameText = nameLine(name), nameSize = 118;
+    for (;;) {
+      ctx.font = "400 " + nameSize + "px " + hand();
+      if (ctx.measureText(nameText).width <= 820 || nameSize <= 48) break;
+      nameSize -= 4;
+    }
+    var nameH = Math.round(nameSize * 1.1);
+    var invSize = 58, invH = inviter ? 66 : 0;
+    var ruleH = message ? 44 : 0;
+    var gapInv = inviter ? 22 : 0;
+    var msg = null, msgH = 0;
+    if (message) {
+      msg = fitMessage(ctx, message, maxW, BOTTOM - TOP - nameH - ruleH - invH - gapInv);
+      msgH = msg.lines.length * msg.lh;
+    }
+    var total = nameH + ruleH + msgH + gapInv + invH;
+    var top = TOP + Math.max(0, (BOTTOM - TOP - total) / 2);
     var cy = top + total / 2;
 
     // 빛줄기 위에서도 글씨가 읽히도록 뒤에 은은한 어둠을 깐다
     ctx.save();
     ctx.translate(W / 2, cy);
-    ctx.scale(1, (total / 2 + 70) / 470);
-    var shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 470);
-    shade.addColorStop(0, "rgba(8, 11, 30, 0.72)");
-    shade.addColorStop(0.6, "rgba(8, 11, 30, 0.45)");
+    ctx.scale(1, (total / 2 + 80) / 500);
+    var shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 500);
+    shade.addColorStop(0, "rgba(8, 11, 30, 0.74)");
+    shade.addColorStop(0.65, "rgba(8, 11, 30, 0.5)");
     shade.addColorStop(1, "rgba(8, 11, 30, 0)");
     ctx.fillStyle = shade;
-    ctx.fillRect(-470, -470, 940, 940);
+    ctx.fillRect(-500, -500, 1000, 1000);
     ctx.restore();
 
-    ctx.textAlign = "left";
+    ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     var y = top;
-    ls.forEach(function (l) {
-      var base = y + l.size * 0.86;
-      ctx.font = l.weight + " " + l.size + "px " + FONT;
-      if (l.color === "gold") {
-        var g = ctx.createLinearGradient(0, y, 0, y + l.size);
-        g.addColorStop(0, "#fdeab0");
-        g.addColorStop(0.55, "#efbf5e");
-        g.addColorStop(1, "#d2932f");
-        ctx.fillStyle = g;
-      } else {
-        ctx.fillStyle = "#f4e6c4";
-      }
-      ctx.shadowColor = "rgba(4, 6, 20, 0.9)";
-      ctx.shadowBlur = 14;
-      ctx.shadowOffsetY = 2;
-      drawSpaced(ctx, l.t, W / 2, base, l.spacing);
-      ctx.shadowColor = "transparent";
-      drawSpaced(ctx, l.t, W / 2, base, l.spacing);
-      y += l.size + l.gap;
-    });
+    ctx.font = "400 " + nameSize + "px " + hand();
+    ctx.fillStyle = goldFill(ctx, y, nameH);
+    shadowText(ctx, nameText, W / 2, y + nameSize * 0.74);
+    y += nameH;
+
+    if (msg) {
+      // 이름과 메시지 사이 가는 금선
+      var ry = y + ruleH / 2 - 4;
+      var rule = ctx.createLinearGradient(W / 2 - 170, 0, W / 2 + 170, 0);
+      rule.addColorStop(0, "rgba(232, 184, 90, 0)");
+      rule.addColorStop(0.5, "rgba(232, 184, 90, 0.9)");
+      rule.addColorStop(1, "rgba(232, 184, 90, 0)");
+      ctx.fillStyle = rule;
+      ctx.fillRect(W / 2 - 170, ry, 340, 1.5);
+      y += ruleH;
+      ctx.font = "700 " + msg.size + "px " + FONT;
+      ctx.fillStyle = "#f6ead0";
+      msg.lines.forEach(function (l, i) {
+        shadowText(ctx, l, W / 2, y + i * msg.lh + msg.size * 1.05);
+      });
+      y += msgH;
+    }
+    if (inviter) {
+      y += gapInv;
+      ctx.font = "400 " + invSize + "px " + hand();
+      ctx.fillStyle = "#f3d58e";
+      shadowText(ctx, inviter + " 드림", W / 2, y + invSize * 0.8);
+    }
     return canvas;
   }
 
   function loadFonts(name) {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    var text = lines(name || "가").map(function (l) { return l.t; }).join("");
+    var text = nameLine(name || "가") + els.message.value + els.inviter.value + "드림크리스마스 콘서트 - 선물너희를 위하여 구주가 나셨으니";
     return Promise.all([
-      document.fonts.load('800 60px "Nanum Myeongjo"', text),
-      document.fonts.load('700 30px "Nanum Myeongjo"', text)
+      document.fonts.load('400 60px "' + els.hand.value + '"', text),
+      document.fonts.load('800 30px "Nanum Myeongjo"', text),
+      document.fonts.load('700 30px "Nanum Myeongjo"', text),
+      document.fonts.load('400 30px "Nanum Myeongjo"', text)
     ]).catch(function () {});
   }
 
@@ -451,8 +520,24 @@
       .then(function () { els.saveAll.disabled = false; });
   });
 
-  ["names", "inviter", "pos"].forEach(function (k) { els[k].addEventListener("input", schedule); });
-  ["honorific", "style"].forEach(function (k) { els[k].addEventListener("change", refresh); });
+  function markPreset() {
+    Array.prototype.forEach.call(els.presets.children, function (b, i) {
+      b.setAttribute("aria-pressed", String(PRESETS[i].text === els.message.value));
+    });
+  }
+  PRESETS.forEach(function (p) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = p.label;
+    b.addEventListener("click", function () { els.message.value = p.text; markPreset(); refresh(); });
+    els.presets.appendChild(b);
+  });
+  els.message.value = PRESETS[0].text;
+  markPreset();
+  els.message.addEventListener("input", markPreset);
+
+  ["names", "inviter", "message"].forEach(function (k) { els[k].addEventListener("input", schedule); });
+  ["honorific", "style", "hand"].forEach(function (k) { els[k].addEventListener("change", refresh); });
   $("form").addEventListener("submit", function (e) { e.preventDefault(); });
 
   refresh();
