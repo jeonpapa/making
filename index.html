@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>크리스마스 콘서트 초청장 만들기</title>
-<meta name="claude:search" content="크리스마스 콘서트 포스터에 초대받는 사람의 이름을 넣어 개인 초청장 이미지를 만드는 도구입니다. 이름은 손글씨체로 들어가고, 초청 메시지는 기본 문구 세 가지 중에서 고르거나 직접 쓸 수 있으며, 초청장이 바로 미리보기로 나타나고 PNG로 저장할 수 있습니다. 여러 이름을 한 번에 넣어 ZIP으로 받을 수도 있습니다. 짙은 남색 밤하늘과 금색을 쓴 화면입니다. 초대장 생성기, 이름 넣기, 맞춤 초대장.">
+<meta name="claude:search" content="크리스마스 콘서트 포스터에 초대받는 사람의 이름을 넣어 개인 초청장 이미지를 만드는 도구입니다. 이름은 손글씨체로 들어가고, 초청 메시지는 기본 문구 중에서 고르거나 직접 쓸 수 있으며, 초청장이 바로 미리보기로 나타나고 PNG로 저장할 수 있습니다. 여러 이름을 한 번에 넣어 ZIP으로 받을 수도 있습니다. 짙은 남색 밤하늘과 금색을 쓴 화면입니다. 초대장 생성기, 이름 넣기, 맞춤 초대장.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=Nanum+Pen+Script&family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -162,9 +162,21 @@
             <option value="형제님">형제님</option>
             <option value="자매님">자매님</option>
             <option value="선생님">선생님</option>
-            <option value="가족">가족</option>
             <option value="">호칭 없음</option>
+            <optgroup label="가족·가까운 사이">
+              <option value="pre:아들">아들</option>
+              <option value="pre:딸">딸</option>
+              <option value="pre:남편">남편</option>
+              <option value="pre:아내">아내</option>
+              <option value="pre:동생">동생</option>
+              <option value="pre:친구">친구</option>
+              <option value="post:형">형</option>
+              <option value="post:누나">누나</option>
+              <option value="post:오빠">오빠</option>
+              <option value="post:언니">언니</option>
+            </optgroup>
           </select>
+          <span class="sub" id="famHint" hidden>성 없이 이름만 쓰면 더 자연스럽습니다. 예) 아들 길동에게</span>
         </div>
         <div class="field">
           <label for="style">이름 쓰는 방식</label>
@@ -220,6 +232,7 @@
   var PRESETS = [
     { label: "감사의 마음", text: "올 한 해도 바쁘게 지나가셨죠?\n2026년을 돌아보면 감사한 일이 참 많았는데, 미처 표현하지 못한 것 같습니다. 감사의 마음을 담아 크리스마스에 가장 뜻깊은 공연과 전시에 초청드리니, 꼭 함께해 주시면 감사하겠습니다." },
     { label: "따뜻한 초대", text: "한 해 동안 곁에서 힘이 되어 주셔서 고맙습니다.\n그 고마운 마음을 전하고 싶어 크리스마스 콘서트 ‘선물’에 초대합니다. 따뜻한 음악과 전시가 있는 저녁, 꼭 함께해 주세요." },
+    { label: "가족·친구에게", text: "올 한 해도 정말 수고 많았어.\n늘 고마운데 제대로 표현하지 못한 것 같아. 고마운 마음을 담아 크리스마스에 가장 뜻깊은 공연과 전시에 초대할게. 맛있는 식사도 준비했으니 꼭 함께하자." },
     { label: "정중한 초대", text: "늘 마음으로만 감사드리다 이렇게 초청장을 드립니다.\n크리스마스의 참된 기쁨을 담은 공연과 전시를 정성껏 준비했습니다. 귀한 걸음으로 자리를 빛내 주시면 더없는 기쁨이겠습니다." }
   ];
   var selected = 0;
@@ -234,10 +247,14 @@
 
   function nameLine(name) {
     var hon = els.honorific.value;
-    var full = hon ? name + " " + hon : name;
+    var family = /^(pre|post):/.test(hon);
+    var full;
+    if (hon.indexOf("pre:") === 0) full = hon.slice(4) + " " + name;       // 아들 길동
+    else if (hon.indexOf("post:") === 0) full = name + " " + hon.slice(5); // 길동 형
+    else full = hon ? name + " " + hon : name;
     if (els.style.value === "b") return "사랑하는 " + full;
     if (els.style.value === "c") return "To. " + full;
-    return full + "께";
+    return full + (family || !hon ? "에게" : "께");
   }
 
   function hand() { return '"' + els.hand.value + '", "Nanum Myeongjo", serif'; }
@@ -315,12 +332,44 @@
     shadowText(ctx, "너희를 위하여 구주가 나셨으니", W - 46, 68);
   }
 
+  // 하단: 날짜·장소 한 줄, 그 아래 시간표
+  var EVENT_DATE = "2026년 12월 20일  ·  기쁜소식부천교회";
+  var SCHEDULE = [
+    ["오후 4시부터", "크리스마스 특별 전시회"],
+    ["오후 4시 30분부터", "정성 가득한 식사"],
+    ["저녁 6시 30분부터", "크리스마스 콘서트"]
+  ];
+  function drawFooter(ctx) {
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "center";
+    ctx.font = "800 31px " + FONT;
+    ctx.fillStyle = goldFill(ctx, 1276, 32);
+    shadowText(ctx, EVENT_DATE, W / 2, 1304);
+    ctx.font = "700 25px " + FONT;
+    var tw = 0, ew = 0, gap = 34;
+    SCHEDULE.forEach(function (r) {
+      tw = Math.max(tw, ctx.measureText(r[0]).width);
+      ew = Math.max(ew, ctx.measureText(r[1]).width);
+    });
+    var left = (W - (tw + gap + ew)) / 2;
+    SCHEDULE.forEach(function (r, i) {
+      var y = 1346 + i * 35;
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#e8b85a";
+      shadowText(ctx, r[0], left + tw, y);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#f6ead0";
+      shadowText(ctx, r[1], left + tw + gap, y);
+    });
+  }
+
   function draw(name) {
     var canvas = document.createElement("canvas");
     canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext("2d");
     ctx.drawImage(poster, 0, 0, W, H);
     drawCorners(ctx);
+    drawFooter(ctx);
     if (!name) return canvas;
 
     var TOP = 338, BOTTOM = 912, maxW = 760;
@@ -395,7 +444,7 @@
 
   function loadFonts(name) {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    var text = nameLine(name || "가") + els.message.value + els.inviter.value + "드림크리스마스 콘서트 - 선물너희를 위하여 구주가 나셨으니";
+    var text = nameLine(name || "가") + els.message.value + els.inviter.value + "드림크리스마스 콘서트 - 선물너희를 위하여 구주가 나셨으니" + EVENT_DATE + SCHEDULE.join("");
     return Promise.all([
       document.fonts.load('400 60px "' + els.hand.value + '"', text),
       document.fonts.load('800 30px "Nanum Myeongjo"', text),
@@ -418,6 +467,7 @@
     var names = nameList();
     if (selected >= names.length) selected = 0;
     renderChips(names);
+    $("famHint").hidden = !/^(pre|post):/.test(els.honorific.value);
     els.saveAll.hidden = names.length < 2;
     els.save.disabled = names.length === 0;
     var mine = ++token;
