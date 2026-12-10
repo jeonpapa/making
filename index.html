@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>크리스마스 콘서트 초청장 만들기</title>
-<meta name="claude:search" content="크리스마스 콘서트 포스터에 초대받는 사람의 이름을 넣어 개인 초청장 이미지를 만드는 도구입니다. 이름은 손글씨체로 들어가고, 초청 메시지는 기본 문구 중에서 고르거나 직접 쓸 수 있으며, 초청장이 바로 미리보기로 나타나고 JPG로 저장할 수 있습니다. 여러 이름을 한 번에 넣어 ZIP으로 받을 수도 있습니다. 짙은 남색 밤하늘과 금색을 쓴 화면입니다. 초대장 생성기, 이름 넣기, 맞춤 초대장.">
+<meta name="claude:search" content="크리스마스 콘서트 초청장을 커버와 편지 두 장으로 만드는 도구입니다. 초대받는 사람의 이름과 호칭, 초청 메시지를 넣으면 크림색 편지지에 손글씨 이름과 글이 들어간 편지가 미리보기로 나타나고, 커버와 함께 JPG로 저장하거나 휴대폰 공유 창으로 카카오톡에 보낼 수 있습니다. 여러 이름을 한 번에 넣어 ZIP으로 받을 수도 있습니다. 초대장 생성기, 이름 넣기, 맞춤 초대장.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=Nanum+Pen+Script&family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -72,6 +72,8 @@
     background: #070b1c;
     box-shadow: 0 18px 50px rgba(0, 0, 0, .55);
   }
+  .coverRow { display: flex; gap: 14px; align-items: center; }
+  .preview img#cover { width: 104px; flex: none; box-shadow: 0 8px 22px rgba(0, 0, 0, .5); }
   .hint { color: var(--muted); font-size: .85rem; margin: 0; }
   form {
     background: var(--panel);
@@ -134,13 +136,16 @@
 <div class="wrap">
   <header>
     <h1>크리스마스 콘서트 초청장 만들기</h1>
-    <p>이름을 넣으면 그분만을 위한 초청장이 만들어집니다.</p>
+    <p>이름을 넣으면 커버와 편지, 두 장으로 된 초청장이 만들어집니다.</p>
   </header>
 
   <div class="grid">
     <section class="preview" aria-label="초청장 미리보기">
-      <img id="preview" alt="이름이 들어간 초청장 미리보기" src="poster.jpg">
-      <p class="hint">휴대폰에서는 이미지를 길게 눌러 저장하거나 공유할 수도 있습니다.</p>
+      <img id="preview" alt="이름과 메시지가 들어간 편지 미리보기" src="letter.jpg">
+      <div class="coverRow">
+        <img id="cover" alt="초청장 커버" src="cover.jpg">
+        <p class="hint">커버는 모든 분께 같은 이미지이고, 편지와 함께 2장으로 전송됩니다. 휴대폰에서는 이미지를 길게 눌러 저장할 수도 있습니다.</p>
+      </div>
     </section>
 
     <form id="form" autocomplete="off">
@@ -209,7 +214,8 @@
       </div>
 
       <div class="actions">
-        <button type="button" class="btn primary" id="save">이 초청장 저장</button>
+        <button type="button" class="btn primary" id="share" hidden>카카오톡으로 보내기</button>
+        <button type="button" class="btn ghost" id="save">이미지 2장 저장</button>
         <button type="button" class="btn ghost" id="saveAll" hidden>전체 ZIP으로 저장</button>
       </div>
       <p id="status" role="status" aria-live="polite"></p>
@@ -227,7 +233,7 @@
   var els = {
     preview: $("preview"), names: $("names"), chips: $("chips"), honorific: $("honorific"),
     style: $("style"), hand: $("hand"), message: $("message"), presets: $("presets"),
-    inviter: $("inviter"), save: $("save"), saveAll: $("saveAll"), status: $("status")
+    inviter: $("inviter"), share: $("share"), save: $("save"), saveAll: $("saveAll"), status: $("status")
   };
   // 호칭에 따라 달라지는 기본 문구. {rel} 자리에는 고른 호칭(아들, 누나 등)이 들어간다
   var PRESET_SETS = {
@@ -266,9 +272,25 @@
     });
   }
   var selected = 0;
-  var poster = new Image();
-  var posterReady = new Promise(function (res, rej) {
-    poster.onload = res; poster.onerror = rej; poster.src = "poster.jpg";
+  var letter = new Image();
+  var letterReady = new Promise(function (res, rej) {
+    letter.onload = res; letter.onerror = rej; letter.src = "letter.jpg";
+  });
+  // 커버는 모든 초청장에 똑같이 들어가므로 파일 그대로 쓴다
+  var coverBlob = fetch("cover.jpg").then(function (r) {
+    if (!r.ok) throw new Error("cover");
+    return r.blob();
+  }).catch(function () {
+    return new Promise(function (res, rej) {
+      var im = new Image();
+      im.onload = function () {
+        var c = document.createElement("canvas");
+        c.width = im.naturalWidth; c.height = im.naturalHeight;
+        c.getContext("2d").drawImage(im, 0, 0);
+        c.toBlob(res, "image/jpeg", 0.92);
+      };
+      im.onerror = rej; im.src = "cover.jpg";
+    });
   });
 
   function nameList() {
@@ -314,10 +336,10 @@
   // 정해진 높이 안에 들어가는 가장 큰 글씨 크기를 찾고, 줄 길이를 고르게 맞춘다
   function fitMessage(ctx, text, maxW, maxH) {
     var size, ls, lh;
-    for (size = 36; size >= 16; size--) {
+    for (size = 33; size >= 15; size--) {
       ctx.font = "700 " + size + "px " + FONT;
       ls = wrap(ctx, text, maxW);
-      lh = Math.round(size * 1.72);
+      lh = Math.round(size * 2.05);
       if (ls.length * lh <= maxH) break;
     }
     var lo = maxW * 0.55, hi = maxW, n = ls.length;
@@ -328,171 +350,107 @@
     return { size: size, lh: lh, lines: wrap(ctx, text, hi) };
   }
 
-  function goldFill(ctx, y, h) {
-    var g = ctx.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, "#fdeab0");
-    g.addColorStop(0.55, "#efbf5e");
-    g.addColorStop(1, "#d2932f");
-    return g;
+  var INK = "#1b2a52", GOLD = "#b98a2e";
+
+  // 가운데 마름모가 있는 가는 금선
+  function ornament(ctx, y, half) {
+    var g = ctx.createLinearGradient(W / 2 - half, 0, W / 2 + half, 0);
+    g.addColorStop(0, "rgba(185, 138, 46, 0)");
+    g.addColorStop(0.5, "rgba(185, 138, 46, 0.95)");
+    g.addColorStop(1, "rgba(185, 138, 46, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(W / 2 - half, y, half * 2, 1.5);
+    ctx.save();
+    ctx.translate(W / 2, y + 0.75);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(-4, -4, 8, 8);
+    ctx.restore();
   }
 
-  function shadowText(ctx, text, x, y) {
-    ctx.shadowColor = "rgba(4, 6, 20, 0.9)";
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 2;
-    ctx.fillText(text, x, y);
-    ctx.shadowColor = "transparent";
-    ctx.fillText(text, x, y);
-  }
-
-  function drawCorners(ctx) {
-    ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#f0d596";
-    ctx.textAlign = "left";
-    ctx.font = "700 27px " + FONT;
-    var a = "크리스마스 콘서트 - ";
-    shadowText(ctx, a, 46, 68);
-    var ax = 46 + ctx.measureText(a).width;
-    ctx.font = "800 31px " + FONT;
-    ctx.fillStyle = goldFill(ctx, 40, 32);
-    shadowText(ctx, "선물", ax, 69);
-    ctx.textAlign = "right";
-    ctx.font = "400 25px " + FONT;
-    ctx.fillStyle = "#f0d596";
-    shadowText(ctx, "너희를 위하여 구주가 나셨으니", W - 46, 68);
-  }
-
-  // 하단: 날짜·장소 한 줄, 그 아래 시간표
-  var EVENT_DATE = "2026년 12월 20일  ·  기쁜소식부천교회";
-  var SCHEDULE = [
-    ["오후 4시부터", "크리스마스 특별 전시회"],
-    ["오후 4시 30분부터", "정성 가득한 식사"],
-    ["저녁 6시 30분부터", "크리스마스 콘서트"]
-  ];
-  function drawFooter(ctx) {
-    ctx.textBaseline = "alphabetic";
-    ctx.textAlign = "center";
-    ctx.font = "800 31px " + FONT;
-    ctx.fillStyle = goldFill(ctx, 1276, 32);
-    shadowText(ctx, EVENT_DATE, W / 2, 1304);
-    ctx.font = "700 21px " + FONT;
-    var tw = 0, ew = 0, gap = 34;
-    SCHEDULE.forEach(function (r) {
-      tw = Math.max(tw, ctx.measureText(r[0]).width);
-      ew = Math.max(ew, ctx.measureText(r[1]).width);
-    });
-    var left = (W - (tw + gap + ew)) / 2;
-    SCHEDULE.forEach(function (r, i) {
-      var y = 1343 + i * 31;
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#e8b85a";
-      shadowText(ctx, r[0], left + tw, y);
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#f6ead0";
-      shadowText(ctx, r[1], left + tw + gap, y);
-    });
-  }
-
+  // 편지: 별 아래부터 구유 그림 위까지의 빈 곳에 이름, 메시지, 보내는 사람을 쓴다
   function draw(name) {
     var canvas = document.createElement("canvas");
     canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext("2d");
-    ctx.drawImage(poster, 0, 0, W, H);
-    drawCorners(ctx);
-    drawFooter(ctx);
+    ctx.drawImage(letter, 0, 0, W, H);
     if (!name) return canvas;
 
-    var TOP = 338, BOTTOM = 912, maxW = 760;
+    var TOP = 312, BOTTOM = 1028, maxW = 700, RULE = 353;
     var message = els.message.value.trim();
     var inviter = els.inviter.value.trim();
 
-    // 이름: 손글씨체, 폭에 맞게 크기 조정
-    var nameText = nameLine(name), nameSize = 118;
+    var nameText = nameLine(name), nameSize = 122;
     for (;;) {
       ctx.font = "400 " + nameSize + "px " + hand();
-      if (ctx.measureText(nameText).width <= 820 || nameSize <= 48) break;
+      if (ctx.measureText(nameText).width <= 760 || nameSize <= 48) break;
       nameSize -= 4;
     }
     var nameH = Math.round(nameSize * 1.1);
-    var invSize = 58, invH = inviter ? 66 : 0;
-    var ruleH = message ? 44 : 0;
-    var gapInv = inviter ? 22 : 0;
+    var ornH = 44;
+    var invSize = 60, invH = inviter ? 18 + 68 + 26 : 0;
     var msg = null, msgH = 0;
     if (message) {
-      msg = fitMessage(ctx, message, maxW, BOTTOM - TOP - nameH - ruleH - invH - gapInv);
+      msg = fitMessage(ctx, message, maxW, BOTTOM - TOP - nameH - ornH - invH);
       msgH = msg.lines.length * msg.lh;
     }
-    var total = nameH + ruleH + msgH + gapInv + invH;
-    var top = TOP + Math.max(0, (BOTTOM - TOP - total) / 2);
-    var cy = top + total / 2;
-
-    // 빛줄기 위에서도 글씨가 읽히도록 뒤에 은은한 어둠을 깐다
-    ctx.save();
-    ctx.translate(W / 2, cy);
-    ctx.scale(1, (total / 2 + 80) / 500);
-    var shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 500);
-    shade.addColorStop(0, "rgba(8, 11, 30, 0.74)");
-    shade.addColorStop(0.65, "rgba(8, 11, 30, 0.5)");
-    shade.addColorStop(1, "rgba(8, 11, 30, 0)");
-    ctx.fillStyle = shade;
-    ctx.fillRect(-500, -500, 1000, 1000);
-    ctx.restore();
+    var total = nameH + ornH + msgH + invH;
+    var y = TOP + Math.max(0, (BOTTOM - TOP - total) / 2);
 
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    var y = top;
     ctx.font = "400 " + nameSize + "px " + hand();
-    ctx.fillStyle = goldFill(ctx, y, nameH);
-    shadowText(ctx, nameText, W / 2, y + nameSize * 0.74);
+    ctx.fillStyle = INK;
+    ctx.fillText(nameText, W / 2, y + nameSize * 0.76);
     y += nameH;
+    ornament(ctx, y + 14, 165);
+    y += ornH;
 
     if (msg) {
-      // 이름과 메시지 사이 가는 금선
-      var ry = y + ruleH / 2 - 4;
-      var rule = ctx.createLinearGradient(W / 2 - 170, 0, W / 2 + 170, 0);
-      rule.addColorStop(0, "rgba(232, 184, 90, 0)");
-      rule.addColorStop(0.5, "rgba(232, 184, 90, 0.9)");
-      rule.addColorStop(1, "rgba(232, 184, 90, 0)");
-      ctx.fillStyle = rule;
-      ctx.fillRect(W / 2 - 170, ry, 340, 1.5);
-      y += ruleH;
       ctx.font = "700 " + msg.size + "px " + FONT;
-      ctx.fillStyle = "#f6ead0";
       msg.lines.forEach(function (l, i) {
-        shadowText(ctx, l, W / 2, y + i * msg.lh + msg.size * 1.05);
+        var ry = Math.round(y + (i + 1) * msg.lh - 5);
+        ctx.fillStyle = INK;
+        ctx.fillText(l, W / 2, ry - Math.round(msg.lh * 0.3));
+        ctx.fillStyle = "rgba(185, 138, 46, 0.6)";
+        ctx.fillRect(W / 2 - RULE, ry, RULE * 2, 1);
+        ctx.beginPath();
+        ctx.arc(W / 2 - RULE, ry + 0.5, 2, 0, Math.PI * 2);
+        ctx.arc(W / 2 + RULE, ry + 0.5, 2, 0, Math.PI * 2);
+        ctx.fill();
       });
       y += msgH;
     }
     if (inviter) {
-      y += gapInv;
+      y += 18;
       ctx.font = "400 " + invSize + "px " + hand();
-      ctx.fillStyle = "#f3d58e";
-      shadowText(ctx, inviter + " 드림", W / 2, y + invSize * 0.8);
+      ctx.fillStyle = "#a8741c";
+      ctx.fillText(inviter + " 드림", W / 2, y + invSize * 0.8);
+      y += 68;
+      ornament(ctx, y + 8, 95);
     }
     return canvas;
   }
 
   function loadFonts(name) {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    var text = nameLine(name || "가") + els.message.value + els.inviter.value + "드림크리스마스 콘서트 - 선물너희를 위하여 구주가 나셨으니" + EVENT_DATE + SCHEDULE.join("");
+    var text = nameLine(name || "가") + els.message.value + els.inviter.value + "드림";
     return Promise.all([
       document.fonts.load('400 60px "' + els.hand.value + '"', text),
-      document.fonts.load('800 30px "Nanum Myeongjo"', text),
-      document.fonts.load('700 30px "Nanum Myeongjo"', text),
-      document.fonts.load('400 30px "Nanum Myeongjo"', text)
+      document.fonts.load('700 30px "Nanum Myeongjo"', text)
     ]).catch(function () {});
   }
 
   function toBlob(canvas) {
-    return new Promise(function (res) { canvas.toBlob(res, "image/jpeg", 0.85); });
+    return new Promise(function (res) { canvas.toBlob(res, "image/jpeg", 0.88); });
   }
 
   function makeBlob(name) {
-    return posterReady.then(function () { return loadFonts(name); })
+    return letterReady.then(function () { return loadFonts(name); })
       .then(function () { return toBlob(draw(name)); });
   }
 
-  var previewUrl = null, token = 0, timer = null;
+  var previewUrl = null, token = 0, timer = null, latest = null;
   function refresh() {
     var names = nameList();
     if (selected >= names.length) selected = 0;
@@ -500,8 +458,10 @@
     $("famHint").hidden = !/^(pre|post):/.test(els.honorific.value);
     els.saveAll.hidden = names.length < 2;
     els.save.disabled = names.length === 0;
+    els.share.disabled = names.length === 0;
     var mine = ++token;
-    makeBlob(names[selected] || "").then(function (blob) {
+    latest = makeBlob(names[selected] || "");
+    latest.then(function (blob) {
       if (mine !== token || !blob) return;
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       previewUrl = URL.createObjectURL(blob);
@@ -510,7 +470,12 @@
       setStatus("배경 이미지를 불러오지 못했습니다. 페이지를 새로 고쳐 주세요.");
     });
   }
-  function schedule() { clearTimeout(timer); timer = setTimeout(refresh, 180); }
+  function schedule() { clearTimeout(timer); timer = setTimeout(function () { timer = null; refresh(); }, 180); }
+  // 입력 직후 눌러도 지금 입력값으로 만든 편지를 돌려준다
+  function currentLetter() {
+    if (timer) { clearTimeout(timer); timer = null; refresh(); }
+    return latest;
+  }
 
   function renderChips(names) {
     els.chips.hidden = names.length < 2;
@@ -564,16 +529,47 @@
     else setStatus("여기서는 파일 저장이 되지 않습니다. 미리보기 이미지를 길게 눌러 저장해 주세요.");
   }
 
+  function wait(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+
   els.save.addEventListener("click", function () {
-    var names = nameList();
-    var name = names[selected];
+    var name = nameList()[selected];
     if (!name) return;
     setStatus("초청장을 만드는 중입니다…");
-    makeBlob(name).then(function (blob) {
-      return saveFile("초청장_" + safeName(name) + ".jpg", blob);
+    Promise.all([coverBlob, currentLetter()]).then(function (b) {
+      return saveFile("초청장_2_편지_" + safeName(name) + ".jpg", b[1])
+        .then(function () { return wait(600); })
+        .then(function () { return saveFile("초청장_1_커버.jpg", b[0]); });
     }).then(function () {
-      setStatus(name + " 님의 초청장을 저장했습니다.");
+      setStatus("커버와 편지, 2장을 저장했습니다.");
     }).catch(reportError);
+  });
+
+  // 휴대폰 공유 창으로 보내기: 카카오톡을 고르면 커버와 편지 2장이 전송된다
+  function canShareFiles() {
+    try {
+      return !!(navigator.canShare && navigator.share &&
+        navigator.canShare({ files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] }));
+    } catch (e) { return false; }
+  }
+  if (canShareFiles()) {
+    els.share.hidden = false;
+  } else {
+    els.save.className = "btn primary";
+  }
+  els.share.addEventListener("click", function () {
+    var name = nameList()[selected];
+    if (!name) return;
+    Promise.all([coverBlob, currentLetter()]).then(function (b) {
+      return navigator.share({ files: [
+        new File([b[0]], "초청장_1_커버.jpg", { type: "image/jpeg" }),
+        new File([b[1]], "초청장_2_편지_" + safeName(name) + ".jpg", { type: "image/jpeg" })
+      ] });
+    }).then(function () {
+      setStatus("공유 창으로 초청장 2장을 넘겼습니다.");
+    }).catch(function (e) {
+      if (e && e.name === "AbortError") { setStatus(""); return; }
+      setStatus("이 화면에서는 바로 보내기가 되지 않습니다. 이미지를 저장한 뒤 카카오톡에서 보내 주세요.");
+    });
   });
 
   els.saveAll.addEventListener("click", function () {
@@ -582,20 +578,20 @@
     if (typeof JSZip === "undefined") { setStatus("ZIP 도구를 불러오지 못했습니다. 한 장씩 저장해 주세요."); return; }
     els.saveAll.disabled = true;
     var zip = new JSZip(), used = {};
-    var chain = Promise.resolve();
+    var chain = coverBlob.then(function (c) { zip.file("초청장_1_커버.jpg", c); });
     names.forEach(function (n, i) {
       chain = chain.then(function () {
         setStatus("초청장을 만드는 중입니다… " + (i + 1) + " / " + names.length);
         return makeBlob(n);
       }).then(function (blob) {
-        var base = "초청장_" + safeName(n);
+        var base = "초청장_2_편지_" + safeName(n);
         used[base] = (used[base] || 0) + 1;
         zip.file(base + (used[base] > 1 ? "_" + used[base] : "") + ".jpg", blob);
       });
     });
     chain.then(function () { return zip.generateAsync({ type: "blob" }); })
-      .then(function (blob) { return saveFile("크리스마스_초청장_" + names.length + "장.zip", blob); })
-      .then(function () { setStatus("초청장 " + names.length + "장을 ZIP으로 저장했습니다."); })
+      .then(function (blob) { return saveFile("크리스마스_초청장_" + names.length + "명.zip", blob); })
+      .then(function () { setStatus("커버 1장과 편지 " + names.length + "장을 ZIP으로 저장했습니다."); })
       .catch(reportError)
       .then(function () { els.saveAll.disabled = false; });
   });
