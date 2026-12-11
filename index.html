@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>크리스마스 콘서트 초청장 만들기</title>
-<meta name="claude:search" content="크리스마스 콘서트 초청장을 커버와 편지 두 장으로 만드는 도구입니다. 초대받는 사람의 이름과 호칭, 초청 메시지를 넣으면 크림색 편지지에 손글씨 이름과 글이 들어간 편지가 미리보기로 나타나고, 커버와 함께 JPG로 저장하거나 휴대폰 공유 창으로 카카오톡에 보낼 수 있습니다. 여러 이름을 한 번에 넣어 ZIP으로 받을 수도 있습니다. 초대장 생성기, 이름 넣기, 맞춤 초대장.">
+<meta name="claude:search" content="크리스마스 콘서트 초청장을 커버와 편지 두 장으로 만드는 도구입니다. 초대받는 사람의 이름과 호칭, 초청 메시지를 넣으면 붉은 크리스마스 카드 편지지에 손글씨 이름과 글이 들어간 편지가 미리보기로 나타나고, 커버와 함께 JPG로 저장하거나 휴대폰 공유 창으로 카카오톡에 보낼 수 있습니다. 여러 이름을 한 번에 넣어 ZIP으로 받을 수도 있습니다. 초대장 생성기, 이름 넣기, 맞춤 초대장.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=Nanum+Pen+Script&family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -350,14 +350,14 @@
     return { size: size, lh: lh, lines: wrap(ctx, text, hi) };
   }
 
-  var INK = "#16224a", GOLD = "#9c6f1c";
+  var INK = "#fcecc8", GOLD = "#f0c56a";
 
   // 가운데 마름모가 있는 가는 금선
   function ornament(ctx, y, half) {
     var g = ctx.createLinearGradient(W / 2 - half, 0, W / 2 + half, 0);
-    g.addColorStop(0, "rgba(156, 111, 28, 0)");
-    g.addColorStop(0.5, "rgba(156, 111, 28, 1)");
-    g.addColorStop(1, "rgba(156, 111, 28, 0)");
+    g.addColorStop(0, "rgba(240, 197, 106, 0)");
+    g.addColorStop(0.5, "rgba(240, 197, 106, 1)");
+    g.addColorStop(1, "rgba(240, 197, 106, 0)");
     ctx.fillStyle = g;
     ctx.fillRect(W / 2 - half, y, half * 2, 1.5);
     ctx.save();
@@ -412,7 +412,7 @@
         var ry = Math.round(y + (i + 1) * msg.lh - 5);
         ctx.fillStyle = INK;
         ctx.fillText(l, W / 2, ry - Math.round(msg.lh * 0.3));
-        ctx.fillStyle = "rgba(140, 98, 22, 0.75)";
+        ctx.fillStyle = "rgba(240, 197, 106, 0.6)";
         ctx.fillRect(W / 2 - RULE, ry, RULE * 2, 1);
         ctx.beginPath();
         ctx.arc(W / 2 - RULE, ry + 0.5, 2, 0, Math.PI * 2);
@@ -424,7 +424,7 @@
     if (inviter) {
       y += 18;
       ctx.font = "400 " + invSize + "px " + hand();
-      ctx.fillStyle = "#8a5a12";
+      ctx.fillStyle = "#f3cf7e";
       ctx.fillText(inviter + " 드림", W / 2, y + invSize * 0.8);
       y += 68;
       ornament(ctx, y + 8, 95);
