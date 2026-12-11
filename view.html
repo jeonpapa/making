@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>크리스마스 콘서트 ‘선물’ 초청장</title>
+<meta property="og:title" content="크리스마스 콘서트 ‘선물’ 초청장">
+<meta property="og:image" content="cover.jpg">
+<style>
+  html, body { margin: 0; background: #0a0f24; color-scheme: dark; }
+  main { max-width: 620px; margin: 0 auto; padding: 14px 12px 40px; display: flex; flex-direction: column; gap: 14px; }
+  img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 14px 40px rgba(0, 0, 0, .55); }
+</style>
+</head>
+<body>
+<main>
+  <img src="cover.jpg" alt="크리스마스 콘서트 선물 초청장 커버. 2026년 12월 20일 일요일, 기쁜소식부천교회">
+  <img id="letter" alt="초청 편지" hidden>
+</main>
+<script>
+(function () {
+  // 편지 이미지는 카카오 서버에 올라간 주소만 받는다
+  var l = new URLSearchParams(location.search).get("l");
+  if (!l) return;
+  try {
+    var u = new URL(l);
+    if (u.protocol !== "https:" || !/(^|\.)(kakaocdn\.net|kakao\.com|kakao\.co\.kr)$/.test(u.hostname)) return;
+    var img = document.getElementById("letter");
+    img.onload = function () { img.hidden = false; };
+    img.src = u.href;
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

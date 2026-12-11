@@ -214,6 +214,7 @@
       </div>
 
       <div class="actions">
+        <button type="button" class="btn primary" id="kakao" hidden>카카오톡 공유하기</button>
         <button type="button" class="btn primary" id="share" hidden>카카오톡으로 보내기</button>
         <button type="button" class="btn ghost" id="save">이미지 2장 저장</button>
         <button type="button" class="btn ghost" id="saveAll" hidden>전체 ZIP으로 저장</button>
@@ -450,7 +451,7 @@
       .then(function () { return toBlob(draw(name)); });
   }
 
-  var previewUrl = null, token = 0, timer = null, latest = null;
+  var previewUrl = null, token = 0, timer = null, latest = null, latestBlob = null;
   function refresh() {
     var names = nameList();
     if (selected >= names.length) selected = 0;
@@ -463,6 +464,7 @@
     latest = makeBlob(names[selected] || "");
     latest.then(function (blob) {
       if (mine !== token || !blob) return;
+      latestBlob = blob;
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       previewUrl = URL.createObjectURL(blob);
       els.preview.src = previewUrl;
@@ -570,6 +572,64 @@
       if (e && e.name === "AbortError") { setStatus(""); return; }
       setStatus("이 화면에서는 바로 보내기가 되지 않습니다. 이미지를 저장한 뒤 카카오톡에서 보내 주세요.");
     });
+  });
+
+  // 카카오톡 공식 공유하기: 카카오 개발자 사이트에서 받은 JavaScript 키를 넣으면 켜진다.
+  // 커버가 카드 이미지로 가고, 카드를 누르면 view.html 에서 커버와 편지를 함께 본다.
+  var KAKAO_KEY = "";
+  var KAKAO_SDK = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js";
+  var kakaoBtn = $("kakao"), uploaded = { blob: null, url: null };
+  function kakaoSend(name, letterUrl) {
+    var base = location.origin + location.pathname.replace(/[^/]*$/, "");
+    var view = base + "view.html?l=" + encodeURIComponent(letterUrl);
+    var link = { mobileWebUrl: view, webUrl: view };
+    window.Kakao.Share.sendDefault({
+      objectType: "feed",
+      content: {
+        title: "크리스마스 콘서트 ‘선물’에 초대합니다",
+        description: nameLine(name) + " · 12월 20일(일요일) 기쁜소식부천교회",
+        imageUrl: base + "cover.jpg",
+        imageWidth: 1087,
+        imageHeight: 1447,
+        link: link
+      },
+      buttons: [{ title: "초청장 열기", link: link }]
+    });
+  }
+  if (KAKAO_KEY) {
+    var sdk = document.createElement("script");
+    sdk.src = KAKAO_SDK;
+    sdk.onload = function () {
+      try {
+        if (!window.Kakao.isInitialized()) window.Kakao.init(KAKAO_KEY);
+        kakaoBtn.hidden = false;
+        els.share.className = "btn ghost";
+        els.share.textContent = "이미지 2장 보내기";
+      } catch (e) {}
+    };
+    document.head.appendChild(sdk);
+  }
+  kakaoBtn.addEventListener("click", function () {
+    var name = nameList()[selected];
+    if (!name) return;
+    // 이미 올린 편지면 누른 즉시 카카오톡을 연다
+    if (!timer && latestBlob && uploaded.blob === latestBlob) {
+      try { kakaoSend(name, uploaded.url); setStatus(""); } catch (e) { setStatus("카카오톡 공유를 열지 못했습니다."); }
+      return;
+    }
+    setStatus("편지를 올리는 중입니다…");
+    kakaoBtn.disabled = true;
+    currentLetter().then(function (blob) {
+      var file = new File([blob], "letter.jpg", { type: "image/jpeg" });
+      return window.Kakao.Share.uploadImage({ file: [file] }).then(function (res) {
+        uploaded = { blob: blob, url: res.infos.original.url };
+        latestBlob = blob;
+        kakaoSend(name, uploaded.url);
+        setStatus("카카오톡이 열리지 않으면 버튼을 한 번 더 눌러 주세요.");
+      });
+    }).catch(function () {
+      setStatus("카카오톡 공유에 실패했습니다. ‘이미지 2장 보내기’나 저장을 이용해 주세요.");
+    }).then(function () { kakaoBtn.disabled = false; });
   });
 
   els.saveAll.addEventListener("click", function () {
