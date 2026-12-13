@@ -625,7 +625,9 @@
       objectType: "feed",
       content: {
         title: "크리스마스 콘서트 ‘선물’에 초대합니다",
-        description: nameLine(name) + " · 12월 20일(일요일) 기쁜소식부천교회",
+        // 카드 아래 흰 칸: 받는 사람 · 보내는 사람 (보내는 사람이 비면 날짜)
+        description: nameLine(name) + " · " +
+          (els.inviter.value.trim() ? els.inviter.value.trim() + " 드림" : "12월 20일(일요일)"),
         imageUrl: base + "cover.jpg",
         imageWidth: 1087,
         imageHeight: 1447,
