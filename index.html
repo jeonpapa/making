@@ -130,9 +130,23 @@
   .btn:disabled { opacity: .5; cursor: default; }
   #status { min-height: 1.5em; margin: 0; font-size: .88rem; color: var(--muted); }
   [hidden] { display: none !important; }
+  /* 카카오톡 카드로 열었을 때: 입력 화면 대신 커버와 편지만 보여 준다 */
+  #viewer { display: none; }
+  body.viewer .wrap { display: none; }
+  body.viewer #viewer { display: flex; flex-direction: column; gap: 14px; max-width: 620px; margin: 0 auto; padding: 14px 12px 40px; }
+  #viewer img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 14px 40px rgba(0, 0, 0, .55); }
+  #viewer .wait { text-align: center; color: var(--muted); font-size: 14px; padding: 30px 0; }
+  #viewer .make { text-align: center; font-size: 13px; color: var(--muted); }
+  #viewer .make a { color: var(--gold); }
 </style>
 </head>
 <body>
+<main id="viewer" aria-label="초청장">
+  <img src="cover.jpg" alt="크리스마스 콘서트 선물 초청장 커버. 2026년 12월 20일 일요일, 기쁜소식부천교회">
+  <p class="wait" id="vwait">초청 편지를 펼치는 중입니다…</p>
+  <img id="vletter" alt="초청 편지" hidden>
+  <p class="make"><a href="./">초청장 만들기</a></p>
+</main>
 <div class="wrap">
   <header>
     <h1>크리스마스 콘서트 초청장 만들기</h1>
@@ -465,7 +479,6 @@
     latest.then(function (blob) {
       if (mine !== token || !blob) return;
       latestBlob = blob;
-      if (kakaoBtn) kakaoBtn.textContent = "카카오톡 공유하기";
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       previewUrl = URL.createObjectURL(blob);
       els.preview.src = previewUrl;
@@ -584,7 +597,7 @@
     "https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js",
     "https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js"
   ];
-  var kakaoBtn = $("kakao"), uploaded = { blob: null, url: null };
+  var kakaoBtn = $("kakao");
   var kakaoState = "loading", kakaoWhy = "";
   function errText(e) {
     if (!e) return "알 수 없는 오류";
@@ -595,9 +608,21 @@
     if (!parts.length) { try { parts.push(JSON.stringify(e)); } catch (x) { parts.push(String(e)); } }
     return parts.join(" · ").slice(0, 200);
   }
-  function kakaoSend(name, letterUrl) {
+  // 편지 내용을 주소에 담는다. 받는 사람이 열면 같은 편지를 그 자리에서 그린다
+  function b64url(str) {
+    var bytes = new TextEncoder().encode(str), bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function viewLink(name) {
+    var data = { n: name, h: els.honorific.value, s: els.style.value, f: els.hand.value,
+      m: els.message.value.trim(), i: els.inviter.value.trim() };
     var base = location.origin + location.pathname.replace(/[^/]*$/, "");
-    var view = base + "view.html" + (letterUrl ? "?l=" + encodeURIComponent(letterUrl) : "");
+    return base + "?v=" + b64url(JSON.stringify(data));
+  }
+  function kakaoSend(name) {
+    var base = location.origin + location.pathname.replace(/[^/]*$/, "");
+    var view = viewLink(name);
     var link = { mobileWebUrl: view, webUrl: view };
     window.Kakao.Share.sendDefault({
       objectType: "feed",
@@ -643,30 +668,8 @@
     if (!name) { setStatus("이름을 먼저 입력해 주세요."); return; }
     if (kakaoState === "loading") { setStatus("카카오 공유를 준비하는 중입니다. 잠시 후 다시 눌러 주세요."); return; }
     if (kakaoState === "failed") { setStatus(kakaoWhy + " 저장한 이미지를 카카오톡에서 직접 보내 주세요."); return; }
-    // 이미 올린 편지면 누른 즉시 카카오톡을 연다
-    if (!timer && latestBlob && uploaded.blob === latestBlob) {
-      try { kakaoSend(name, uploaded.url); setStatus(""); }
-      catch (e) { setStatus("카카오톡 공유를 열지 못했습니다: " + errText(e)); }
-      return;
-    }
-    setStatus("편지를 올리는 중입니다…");
-    kakaoBtn.disabled = true;
-    currentLetter().then(function (blob) {
-      var file = new File([blob], "letter.jpg", { type: "image/jpeg" });
-      return window.Kakao.Share.uploadImage({ file: [file] }).then(function (res) {
-        uploaded = { blob: blob, url: res.infos.original.url };
-        latestBlob = blob;
-        kakaoBtn.textContent = "카카오톡으로 보내기 ▶";
-        try {
-          kakaoSend(name, uploaded.url);
-          setStatus("준비됐습니다. 카카오톡이 열리지 않으면 버튼을 한 번 더 눌러 주세요.");
-        } catch (e) {
-          setStatus("준비됐습니다. 버튼을 한 번 더 눌러 주세요.");
-        }
-      });
-    }).catch(function (e) {
-      setStatus("카카오톡 공유 실패: " + errText(e) + " — ‘이미지 2장 보내기’나 저장을 이용해 주세요.");
-    }).then(function () { kakaoBtn.disabled = false; });
+    try { kakaoSend(name); setStatus(""); }
+    catch (e) { setStatus("카카오톡 공유를 열지 못했습니다: " + errText(e)); }
   });
 
   els.saveAll.addEventListener("click", function () {
@@ -725,6 +728,41 @@
   ["names", "inviter", "message"].forEach(function (k) { els[k].addEventListener("input", schedule); });
   ["honorific", "style", "hand"].forEach(function (k) { els[k].addEventListener("change", refresh); });
   $("form").addEventListener("submit", function (e) { e.preventDefault(); });
+
+  // 카카오톡 카드의 ?v= 주소로 열면 받은 사람용 화면을 보여 준다
+  function readView() {
+    var v = new URLSearchParams(location.search).get("v");
+    if (!v) return null;
+    try {
+      var bin = atob(v.replace(/-/g, "+").replace(/_/g, "/"));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var d = JSON.parse(new TextDecoder().decode(bytes));
+      return d && typeof d.n === "string" ? d : null;
+    } catch (e) { return null; }
+  }
+  function pick(sel, val) {
+    var before = sel.value;
+    sel.value = String(val || "");
+    if (sel.value !== String(val || "")) sel.value = before;
+  }
+  var view = readView();
+  if (view) {
+    document.body.classList.add("viewer");
+    document.title = "크리스마스 콘서트 ‘선물’ 초청장";
+    els.names.value = view.n.slice(0, 40);
+    pick(els.honorific, view.h); pick(els.style, view.s); pick(els.hand, view.f);
+    els.message.value = String(view.m || "").slice(0, 400);
+    els.inviter.value = String(view.i || "").slice(0, 40);
+    makeBlob(els.names.value.trim()).then(function (blob) {
+      var img = $("vletter");
+      img.onload = function () { img.hidden = false; $("vwait").hidden = true; };
+      img.src = URL.createObjectURL(blob);
+    }).catch(function () {
+      $("vwait").textContent = "편지를 그리지 못했습니다. 화면을 새로 고쳐 주세요.";
+    });
+    return;
+  }
 
   refresh();
 })();
