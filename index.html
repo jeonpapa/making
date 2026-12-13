@@ -472,6 +472,7 @@
     els.save.disabled = names.length === 0;
     els.share.disabled = names.length === 0;
     var mine = ++token;
+    if (names[selected] && typeof viewData === "function") { try { packLink(viewData(names[selected])); } catch (e) {} }
     latest = makeBlob(names[selected] || "");
     latest.then(function (blob) {
       if (mine !== token || !blob) return;
@@ -611,14 +612,41 @@
     for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
+  function bytesToB64url(bytes) {
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  // 카카오 공유는 10K를 넘으면 거절되므로 링크를 짧게 만든다.
+  // 기본 문구면 번호만, 직접 쓴 글은 압축해서 담는다
+  function viewData(name) {
+    var d = { n: name, h: els.honorific.value, s: els.style.value, f: els.hand.value === "Nanum Pen Script" ? 1 : 0 };
+    var m = els.message.value.trim(), inv = els.inviter.value.trim();
+    var idx = currentPresets().map(function (p) { return p.text.trim(); }).indexOf(m);
+    if (idx >= 0) d.p = idx; else if (m) d.m = m;
+    if (inv) d.i = inv;
+    return JSON.stringify(d);
+  }
+  function viewBase() { return location.origin + location.pathname.replace(/[^/]*$/, ""); }
+  function plainLink(json) { return viewBase() + "?v=" + b64url(json); }
+  var packed = { json: null, url: null };
+  function packLink(json) {
+    if (packed.json === json) return;
+    packed = { json: json, url: null };
+    if (typeof CompressionStream === "undefined") return;
+    var stream = new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    new Response(stream).arrayBuffer().then(function (buf) {
+      if (packed.json === json) packed.url = viewBase() + "?v=z" + bytesToB64url(new Uint8Array(buf));
+    }).catch(function () {});
+  }
   function viewLink(name) {
-    var data = { n: name, h: els.honorific.value, s: els.style.value, f: els.hand.value,
-      m: els.message.value.trim(), i: els.inviter.value.trim() };
-    var base = location.origin + location.pathname.replace(/[^/]*$/, "");
-    return base + "?v=" + b64url(JSON.stringify(data));
+    var json = viewData(name);
+    var url = packed.json === json && packed.url ? packed.url : plainLink(json);
+    var alt = plainLink(json);
+    return alt.length < url.length ? alt : url;
   }
   function kakaoSend(name) {
-    var base = location.origin + location.pathname.replace(/[^/]*$/, "");
+    var base = viewBase();
     var view = viewLink(name);
     var link = { mobileWebUrl: view, webUrl: view };
     window.Kakao.Share.sendDefault({
@@ -633,7 +661,7 @@
         imageHeight: 1447,
         link: link
       },
-      buttons: [{ title: "초청장 열기", link: link }]
+      buttonTitle: "초청장 열기"
     });
   }
   function loadKakao(i) {
@@ -729,37 +757,53 @@
   $("form").addEventListener("submit", function (e) { e.preventDefault(); });
 
   // 카카오톡 카드의 ?v= 주소로 열면 받은 사람용 화면을 보여 준다
+  function b64urlToBytes(v) {
+    var bin = atob(v.replace(/-/g, "+").replace(/_/g, "/"));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
   function readView() {
     var v = new URLSearchParams(location.search).get("v");
     if (!v) return null;
-    try {
-      var bin = atob(v.replace(/-/g, "+").replace(/_/g, "/"));
-      var bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      var d = JSON.parse(new TextDecoder().decode(bytes));
+    var text;
+    if (v.charAt(0) === "z" && typeof DecompressionStream !== "undefined") {
+      var stream = new Blob([b64urlToBytes(v.slice(1))]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      text = new Response(stream).text();
+    } else {
+      text = Promise.resolve(new TextDecoder().decode(b64urlToBytes(v)));
+    }
+    return text.then(function (t) {
+      var d = JSON.parse(t);
       return d && typeof d.n === "string" ? d : null;
-    } catch (e) { return null; }
+    });
   }
   function pick(sel, val) {
     var before = sel.value;
     sel.value = String(val || "");
     if (sel.value !== String(val || "")) sel.value = before;
   }
-  var view = readView();
+  var view = new URLSearchParams(location.search).get("v");
   if (view) {
     document.body.classList.add("viewer");
     document.title = "크리스마스 콘서트 ‘선물’ 초청장";
-    els.names.value = view.n.slice(0, 40);
-    pick(els.honorific, view.h); pick(els.style, view.s); pick(els.hand, view.f);
-    els.message.value = String(view.m || "").slice(0, 400);
-    els.inviter.value = String(view.i || "").slice(0, 40);
-    makeBlob(els.names.value.trim()).then(function (blob) {
+    var vfail = function () { $("vwait").textContent = "편지를 그리지 못했습니다. 화면을 새로 고쳐 주세요."; };
+    var vp;
+    try { vp = readView(); } catch (e) { vp = Promise.reject(e); }
+    vp.then(function (d) {
+      if (!d) throw new Error("view");
+      els.names.value = d.n.slice(0, 40);
+      pick(els.honorific, d.h); pick(els.style, d.s);
+      pick(els.hand, d.f === 1 ? "Nanum Pen Script" : (d.f === 0 ? "Nanum Brush Script" : d.f));
+      var list = currentPresets();
+      els.message.value = typeof d.p === "number" && list[d.p] ? list[d.p].text : String(d.m || "").slice(0, 400);
+      els.inviter.value = String(d.i || "").slice(0, 40);
+      return makeBlob(els.names.value.trim());
+    }).then(function (blob) {
       var img = $("vletter");
       img.onload = function () { img.hidden = false; $("vwait").hidden = true; };
       img.src = URL.createObjectURL(blob);
-    }).catch(function () {
-      $("vwait").textContent = "편지를 그리지 못했습니다. 화면을 새로 고쳐 주세요.";
-    });
+    }).catch(vfail);
     return;
   }
 
